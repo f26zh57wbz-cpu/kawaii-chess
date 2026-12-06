@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="light-content">
+<meta name="apple-mobile-web-app-title" content="Kawaii Chess">
+<title>Kawaii Chess</title>
+<style>
+:root{--bg:#fff8f5;--pink:#f5b8c5;--pink2:#f8d7de;--cream:#fff0df;--ink:#6b493f;--sel:#e8a24d;--check:#e88989}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Avenir Next",sans-serif;background:var(--bg);color:var(--ink)}
+body{display:flex;align-items:center;justify-content:center}
+.app{width:100%;height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,#fff1f4 0,#fffaf7 22%,#fff8f5 100%)}
+.top{height:76px;display:flex;align-items:center;justify-content:space-between;padding:10px 24px;border-bottom:1px solid #f1d8d4;flex:none}
+.brand{font-size:26px;font-weight:800;display:flex;align-items:center;gap:10px;letter-spacing:-.5px}
+.crown{font-size:32px}
+.controls{display:flex;gap:10px}
+button{border:1px solid #e8c9c4;background:#fffaf8;color:var(--ink);border-radius:18px;padding:11px 17px;font-size:16px;font-weight:700;box-shadow:0 2px 6px #7d4d3810}
+button:active{transform:scale(.97)}
+.main{flex:1;display:flex;align-items:center;justify-content:center;padding:12px 20px 24px;min-height:0}
+.boardWrap{height:min(88vh,calc(100vw - 120px));width:min(88vh,calc(100vw - 120px));max-width:920px;max-height:920px;position:relative}
+.board{width:100%;height:100%;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:7px solid #f0aebb;border-radius:20px;overflow:hidden;box-shadow:0 14px 35px #6b493f20}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;user-select:none;touch-action:manipulation}
+.light{background:#fff0df}.dark{background:#f4b7c5}
+.sq.selected{box-shadow:inset 0 0 0 5px #e6a14e}
+.sq.legal:after{content:"";width:20%;height:20%;border-radius:50%;background:#c78d7b80;position:absolute}
+.sq.capture{box-shadow:inset 0 0 0 5px #e88989}
+.sq.check{box-shadow:inset 0 0 0 6px #e88989}
+.piece{width:82%;height:82%;display:flex;align-items:center;justify-content:center;position:relative;font-size:clamp(34px,6.3vw,72px);line-height:1;filter:drop-shadow(0 3px 2px #6b493f25);z-index:2}
+.piece.white{color:#fffaf0;text-shadow:0 2px 0 #765044,2px 0 #765044,-2px 0 #765044,0 -2px #765044,0 5px 8px #76504430}
+.piece.black{color:#6e5149;text-shadow:0 2px 0 #fff0df,2px 0 #fff0df,-2px 0 #fff0df,0 -2px #fff0df,0 5px 8px #76504425}
+.face{position:absolute;font-family:Arial,sans-serif;font-size:.23em;letter-spacing:2px;bottom:24%;left:50%;transform:translateX(-50%);text-shadow:none;font-weight:900}
+.white .face{color:#765044}.black .face{color:#fff0df}
+.blush{position:absolute;width:18%;height:8%;border-radius:50%;background:#ef9ca7;bottom:22%;opacity:.8}
+.blush.l{left:15%}.blush.r{right:15%}
+.info{position:absolute;left:50%;transform:translateX(-50%);bottom:-3px;background:#fffaf8dd;border:1px solid #ecd7d2;border-radius:16px;padding:7px 14px;font-size:14px;font-weight:700;backdrop-filter:blur(8px)}
+.overlay{position:fixed;inset:0;background:#4f373333;display:none;align-items:center;justify-content:center;z-index:10}
+.modal{background:#fffaf8;border-radius:24px;padding:26px;box-shadow:0 20px 60px #4f373355;text-align:center;min-width:280px}
+.modal h2{margin:0 0 10px}.modal p{margin:0 0 18px}.modal button{background:#f5b8c5}
+@media(max-width:800px){.top{height:62px;padding:8px 12px}.brand{font-size:20px}.crown{font-size:26px}.controls button{padding:9px 10px;font-size:13px}.main{padding:8px}.boardWrap{height:min(90vw,calc(100vh - 100px));width:min(90vw,calc(100vh - 100px))}.board{border-width:5px;border-radius:14px}.piece{font-size:clamp(28px,9vw,56px)}}
+</style>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#f5b8c5">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23f5b8c5'/%3E%3Ctext x='90' y='120' text-anchor='middle' font-size='100'%3E♟%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<div class="app">
+<header class="top">
+  <div class="brand"><span class="crown">👑</span><span>Kawaii Chess</span></div>
+  <div class="controls">
+    <button id="undo">↶ Deshacer</button><button id="reset">↻ Reiniciar</button><button id="flip">⇄ Girar</button>
+  </div>
+</header>
+<main class="main">
+ <div class="boardWrap">
+  <div id="board" class="board"></div>
+  <div id="info" class="info">Turno: Blancas</div>
+ </div>
+</main>
+</div>
+<div id="overlay" class="overlay"><div class="modal"><h2 id="modalTitle">Fin de la partida</h2><p id="modalText"></p><button id="modalReset">Jugar otra partida</button></div></div>
+
+<script>
+const files="abcdefgh";
+const glyph={w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}};
+let board,turn,selected,history,flipped,ep,castling;
+
+function initial(){
+ board=Array.from({length:8},()=>Array(8).fill(null));
+ const back=["r","n","b","q","k","b","n","r"];
+ for(let c=0;c<8;c++){board[0][c]={c:"b",t:back[c]};board[1][c]={c:"b",t:"p"};board[6][c]={c:"w",t:"p"};board[7][c]={c:"w",t:back[c]}}
+ turn="w";selected=null;history=[];flipped=false;ep=null;castling={w:{k:true,q:true},b:{k:true,q:true}};
+ render();
+}
+function clone(b){return b.map(r=>r.map(x=>x?{...x}:null))}
+function inside(r,c){return r>=0&&r<8&&c>=0&&c<8}
+function enemy(p,c){return p&&p.c!==c}
+function pseudo(r,c,b=board,includeCastle=true){
+ const p=b[r][c]; if(!p)return [];
+ let a=[], dirs;
+ const add=(rr,cc)=>{if(inside(rr,cc)){if(!b[rr][cc])a.push([rr,cc]);else if(enemy(b[rr][cc],p.c)&&b[rr][cc].t!=="k")a.push([rr,cc]);return !!b[rr][cc]}return true};
+ if(p.t==="p"){
+  let d=p.c==="w"?-1:1, start=p.c==="w"?6:1;
+  if(inside(r+d,c)&&!b[r+d][c]){a.push([r+d,c]);if(r===start&&!b[r+2*d][c])a.push([r+2*d,c])}
+  for(const dc of [-1,1]){let rr=r+d,cc=c+dc;if(inside(rr,cc)&&enemy(b[rr][cc],p.c))a.push([rr,cc]);if(ep&&ep[0]===rr&&ep[1]===cc)a.push([rr,cc])}
+ } else if(p.t==="n"){
+  for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(r+dr,c+dc)
+ } else if(p.t==="b"||p.t==="r"||p.t==="q"){
+  dirs=p.t==="b"?[[1,1],[1,-1],[-1,1],[-1,-1]]:p.t==="r"?[[1,0],[-1,0],[0,1],[0,-1]]:[[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
+  for(const [dr,dc] of dirs){let rr=r+dr,cc=c+dc;while(inside(rr,cc)){if(!b[rr][cc])a.push([rr,cc]);else{if(enemy(b[rr][cc],p.c)&&b[rr][cc].t!=="k")a.push([rr,cc]);break}rr+=dr;cc+=dc}}
+ } else if(p.t==="k"){
+  for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(dr||dc)add(r+dr,c+dc);
+  if(includeCastle&&!inCheck(p.c,b)){
+   if(castling[p.c].k&&!b[r][c+1]&&!b[r][c+2]&&!attacked(r,c+1,opp(p.c),b)&&!attacked(r,c+2,opp(p.c),b))a.push([r,c+2]);
+   if(castling[p.c].q&&!b[r][c-1]&&!b[r][c-2]&&!b[r][c-3]&&!attacked(r,c-1,opp(p.c),b)&&!attacked(r,c-2,opp(p.c),b))a.push([r,c-2]);
+  }
+ }
+ return a;
+}
+function opp(c){return c==="w"?"b":"w"}
+function attacked(r,c,by,b){
+ for(let rr=0;rr<8;rr++)for(let cc=0;cc<8;cc++)if(b[rr][cc]?.c===by){
+  const p=b[rr][cc], dr=r-rr,dc=c-cc;
+  if(p.t==="p"&&dr===(by==="w"?-1:1)&&Math.abs(dc)===1)return true;
+  if(p.t==="n"&&((Math.abs(dr)===2&&Math.abs(dc)===1)||(Math.abs(dr)===1&&Math.abs(dc)===2)))return true;
+  if(p.t==="k"&&Math.max(Math.abs(dr),Math.abs(dc))===1)return true;
+  if((p.t==="b"||p.t==="q")&&Math.abs(dr)===Math.abs(dc)&&clear(rr,cc,r,c,b))return true;
+  if((p.t==="r"||p.t==="q")&&(dr===0||dc===0)&&clear(rr,cc,r,c,b))return true;
+ } return false;
+}
+function clear(r,c,tr,tc,b){let dr=Math.sign(tr-r),dc=Math.sign(tc-c),rr=r+dr,cc=c+dc;while(rr!==tr||cc!==tc){if(b[rr][cc])return false;rr+=dr;cc+=dc}return true}
+function inCheck(color,b=board){
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]?.c===color&&b[r][c].t==="k")return attacked(r,c,opp(color),b);
+ return true;
+}
+function legalMoves(r,c){
+ const p=board[r][c]; if(!p||p.c!==turn)return [];
+ return pseudo(r,c).filter(([rr,cc])=>{
+  const b=clone(board); applyMove(b,r,c,rr,cc,false);
+  return !inCheck(p.c,b);
+ });
+}
+function applyMove(b,r,c,rr,cc,record=true){
+ const p=b[r][c]; const target=b[rr][cc]; b[rr][cc]=p;b[r][c]=null;
+ if(p.t==="p"&&ep&&rr===ep[0]&&cc===ep[1]&&!target)b[rr+(p.c==="w"?1:-1)][cc]=null;
+ if(p.t==="k"&&Math.abs(cc-c)===2){let rc=cc>c?7:0;let rook=b[rr][rc];b[rr][cc>c?5:3]=rook;b[rr][rc]=null}
+ if(p.t==="p"&&(rr===0||rr===7))p.t="q";
+ if(record){
+  if(p.t==="k"){castling[p.c].k=false;castling[p.c].q=false}
+  if(p.t==="r"){if(r===7&&c===0)castling.w.q=false;if(r===7&&c===7)castling.w.k=false;if(r===0&&c===0)castling.b.q=false;if(r===0&&c===7)castling.b.k=false}
+  if(target?.t==="r"){if(rr===7&&cc===0)castling.w.q=false;if(rr===7&&cc===7)castling.w.k=false;if(rr===0&&cc===0)castling.b.q=false;if(rr===0&&cc===7)castling.b.k=false}
+ }
+ return b;
+}
+function move(r,c,rr,cc){
+ history.push({b:clone(board),turn,ep,castling:JSON.parse(JSON.stringify(castling))});
+ const p=board[r][c]; applyMove(board,r,c,rr,cc,true);
+ ep=null;if(p.t==="p"&&Math.abs(rr-r)===2)ep=[(r+rr)/2,c];
+ turn=opp(turn);selected=null;render();
+ const moves=allMoves(turn);
+ if(moves.length===0){showEnd(inCheck(turn)?"¡Jaque mate!":"Tablas");}
+}
+function allMoves(color){
+ let out=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]?.c===color)for(const m of legalMovesFor(r,c,color))out.push([r,c,...m]);return out;
+}
+function legalMovesFor(r,c,color){
+ const old=turn;turn=color;const x=legalMoves(r,c);turn=old;return x;
+}
+function render(){
+ const el=document.getElementById("board");el.innerHTML="";
+ for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
+  let r=flipped?7-vr:vr,c=flipped?7-vc:vc;
+  const s=document.createElement("div");s.className="sq "+((r+c)%2?"dark":"light");
+  if(selected&&selected[0]===r&&selected[1]===c)s.classList.add("selected");
+  if(selected&&legalMoves(...selected).some(m=>m[0]===r&&m[1]===c))s.classList.add(board[r][c]?"capture":"legal");
+  if(board[r][c]?.t==="k"&&board[r][c]?.c===turn&&inCheck(turn))s.classList.add("check");
+  if(board[r][c])s.appendChild(pieceEl(board[r][c]));
+  s.onclick=()=>clickSquare(r,c);el.appendChild(s);
+ }
+ document.getElementById("info").textContent="Turno: "+(turn==="w"?"Blancas 🤍":"Negras 🤎");
+}
+function pieceEl(p){
+ const d=document.createElement("div");d.className="piece "+(p.c==="w"?"white":"black");d.innerHTML=glyph[p.c][p.t]+`<span class="face">•ᴗ•</span><i class="blush l"></i><i class="blush r"></i>`;return d;
+}
+function clickSquare(r,c){
+ if(selected){
+  if(legalMoves(...selected).some(m=>m[0]===r&&m[1]===c)){move(...selected,r,c);return}
+  if(board[r][c]?.c===turn){selected=[r,c];render();return}
+  selected=null;render();return
+ }
+ if(board[r][c]?.c===turn){selected=[r,c];render()}
+}
+function showEnd(msg){document.getElementById("modalTitle").textContent=msg;document.getElementById("modalText").textContent=(msg==="¡Jaque mate!"?(turn==="w"?"Ganan las negras 🤎":"Ganan las blancas 🤍"):"No hay movimientos legales.");document.getElementById("overlay").style.display="flex"}
+document.getElementById("undo").onclick=()=>{if(!history.length)return;let h=history.pop();board=h.b;turn=h.turn;ep=h.ep;castling=h.castling;selected=null;document.getElementById("overlay").style.display="none";render()};
+document.getElementById("reset").onclick=initial;
+document.getElementById("modalReset").onclick=()=>{document.getElementById("overlay").style.display="none";initial()};
+document.getElementById("flip").onclick=()=>{flipped=!flipped;render()};
+initial();
+</script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");</script></body>
+</html>
